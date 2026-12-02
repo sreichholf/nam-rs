@@ -1,0 +1,56 @@
+name: arm64 bench
+
+# Performance runs on GitHub's arm64 Linux runner (4 vCPU Cobalt 100). This is
+# a relative A/B tool, not a publishing benchmark: the runner is shared and its
+# CPU can vary between jobs, so compare runs from the same workflow run.
+on:
+  push:
+    branches: ['perf/**']
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  wave-net-and-lstm:
+    name: WaveNet + LSTM (aarch64)
+    runs-on: ubuntu-24.04-arm
+    env:
+      BENCH_ARGS: --warm-up-time 1 --measurement-time 2 --sample-size 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The baseline is the v0.5.0 tag below the branch.
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Record the CPU
+        run: lscpu | sed -n '1,25p'
+
+      # The same bench on 0.5.0 and on the branch, twice each, in one job: the
+      # WaveNet line is the control (this branch does not touch it), and the LSTM
+      # line is the lane/tile change.
+      - name: Baseline 0.5.0
+        run: |
+          git worktree add /tmp/base e723f67
+          cd /tmp/base
+          taskset -c 0 cargo bench --bench process_buffer -- $BENCH_ARGS
+
+      - name: HEAD
+        run: taskset -c 0 cargo bench --bench process_buffer -- $BENCH_ARGS
+
+      - name: Baseline 0.5.0 (repeat)
+        run: |
+          cd /tmp/base
+          taskset -c 0 cargo bench --bench process_buffer -- $BENCH_ARGS
+
+      - name: HEAD (repeat)
+        run: taskset -c 0 cargo bench --bench process_buffer -- $BENCH_ARGS
+
+      - name: LSTM width sweep
+        run: taskset -c 0 cargo bench --bench lstm_widths -- $BENCH_ARGS

@@ -31,5 +31,9 @@ criterion = "0.8"
 name = "process_buffer"
 harness = false
 
+[[bench]]
+name = "lstm_widths"
+harness = false
+
 [profile.release]
 lto = true
