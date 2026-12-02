@@ -10,10 +10,22 @@
 
 use crate::wavenet::{sigmoid, tanh};
 
-/// One AVX2 register of `f32`.
+/// `f32` lanes in one vector register: 4 in NEON, 8 in AVX2.
+#[cfg(target_arch = "aarch64")]
+const LANES: usize = 4;
+#[cfg(not(target_arch = "aarch64"))]
 const LANES: usize = 8;
-/// Gates per register-held block of the matrix product.
+
+/// Gates per register-held block of the matrix product: four vectors.
+///
+/// It must divide `4 * padded` for every `padded` that is a multiple of `LANES`,
+/// so that `chunks_exact_mut` never drops a tail: 16 with four lanes, 32 with
+/// eight.
+#[cfg(target_arch = "aarch64")]
+const TILE: usize = 16;
+#[cfg(not(target_arch = "aarch64"))]
 const TILE: usize = 32;
+
 // Padded gates split into whole tiles.
 const _: () = assert!((4 * LANES) % TILE == 0);
 
