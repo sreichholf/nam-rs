@@ -16,9 +16,9 @@ categories = ["multimedia::audio"]
 exclude = ["tests/", ".github/", ".gitmodules", "examples/bench_compare.rs", "CLAUDE.md"]
 
 [features]
-# Experimental aarch64-only prototype: fuse the LSTM cell's multiply-add into
-# NEON `fmla`. It changes rounding, so it is not bit-identical to the default
-# build and is off by default. See `src/lstm/cell.rs`.
+# Experimental aarch64-only prototype: fuse the LSTM cell's and WaveNet conv's
+# multiply-add into NEON `fmla`. It changes rounding, so it is not bit-identical
+# to the default build and is off by default. See `src/simd.rs`.
 neon-fma = []
 
 [dependencies]

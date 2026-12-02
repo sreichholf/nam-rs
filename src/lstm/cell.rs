@@ -8,6 +8,7 @@
 //! weights and its state never feeds into the real units, so loops run in whole
 //! vectors and the output is unchanged.
 
+use crate::simd::madd;
 use crate::wavenet::{sigmoid, tanh};
 
 /// `f32` lanes in one vector register: 4 in NEON, 8 in AVX2.
@@ -27,21 +28,6 @@ const _: () = assert!(TILE % LANES == 0);
 // `4 * padded` is a multiple of 16 (four lanes) or 32 (eight lanes), and TILE is
 // 32, so the tail after whole tiles is 0 or 16.
 const _: () = assert!(LANES == 4 || LANES == 8);
-
-/// `a + w * x`, one rounding on aarch64 with `neon-fma`, two by default.
-///
-/// The default path keeps each gate's order and rounding, so the output is
-/// bit-identical to the reference builds. `neon-fma` is an experimental opt-in
-/// that trades that bit-identity for NEON `fmla`; the parity tests hold it to
-/// the crate's error bounds.
-#[inline(always)]
-fn madd(a: f32, w: f32, x: f32) -> f32 {
-    #[cfg(all(target_arch = "aarch64", feature = "neon-fma"))]
-    let r = w.mul_add(x, a);
-    #[cfg(not(all(target_arch = "aarch64", feature = "neon-fma")))]
-    let r = a + w * x;
-    r
-}
 
 /// One `N`-gate tile of `W · xh + b`, written to `out`.
 ///

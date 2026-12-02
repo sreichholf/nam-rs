@@ -427,6 +427,7 @@ mod model;
 mod model_runtime;
 mod reader;
 mod sequential;
+mod simd;
 mod wavenet;
 
 pub use error::Error;

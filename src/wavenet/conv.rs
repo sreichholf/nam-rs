@@ -18,6 +18,8 @@
 //! 1x1 convolution has no history and reads the block in place. The block
 //! path is the lever behind `WaveNet::process_buffer`.
 
+use crate::simd::madd;
+
 /// Largest block the planar kernel processes in one call; `process_buffer` chunks
 /// longer inputs to this. Scratch is sized to it up front (off the audio thread).
 pub(super) const MAX_BLOCK: usize = 1024;
@@ -424,7 +426,7 @@ impl Conv1d {
                 for (oo, a) in acc.iter_mut().enumerate() {
                     let wt = weights[oo * row_len + jl * kernel + k];
                     for (sum, &x) in a.iter_mut().zip(column) {
-                        *sum += wt * x;
+                        *sum = madd(*sum, wt, x);
                     }
                 }
             }
