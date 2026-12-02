@@ -98,20 +98,19 @@ pub(super) struct Conv1d {
 
 /// Output channels one tile of the block kernel computes at once.
 ///
-/// On aarch64, eight outputs by eight time steps is the same sixteen NEON
-/// registers of accumulators as four by sixteen, but the column is reused across
-/// twice as many outputs. The group tail is covered by 4-, 2- and 1-output tiles.
-#[cfg(target_arch = "aarch64")]
-const TILE_OUT: usize = 8;
-#[cfg(not(target_arch = "aarch64"))]
+/// The group tail steps down through 2 and 1, so a 3-channel group still reuses
+/// its column across two outputs instead of falling back to one at a time.
 const TILE_OUT: usize = 4;
 /// Time steps one tile of the block kernel computes at once: two SSE
 /// registers per output in the portable build, two AVX registers in the AVX2
-/// build. On aarch64 the tile is eight outputs by eight steps (see [`TILE_OUT`]),
-/// which fills the same sixteen NEON registers while reusing the column across
-/// more outputs. The summation order does not depend on the width, so every
-/// shape gives the same bits.
+/// build. On aarch64, NEON has 32 vector registers where SSE has 16, so the
+/// portable tile there is four registers per output: each weight loaded and
+/// each step of index arithmetic serves twice the time steps. The summation
+/// order does not depend on the width, so every width gives the same bits.
+#[cfg(not(target_arch = "aarch64"))]
 const TILE_T: usize = 8;
+#[cfg(target_arch = "aarch64")]
+const TILE_T: usize = 16;
 #[cfg(target_arch = "x86_64")]
 const TILE_T_AVX2: usize = 16;
 
@@ -330,15 +329,12 @@ impl Conv1d {
         let mut o = 0;
         while o < self.out_ch {
             // A tile never crosses a group, so all its outputs read the same
-            // inputs. Step down through 8/4/2/1 so a group that is not a multiple
-            // of the wide tile still reuses its column across what remains.
+            // inputs. Step down through 4, 2 and 1 outputs so a group that is not
+            // a multiple of four still reuses its column across what remains.
             let group_end = (o / opg + 1) * opg;
             if o + TILE_OUT <= group_end {
                 self.tile::<TILE_OUT, T>(o, src, s, w, block_out, n);
                 o += TILE_OUT;
-            } else if o + 4 <= group_end {
-                self.tile::<4, T>(o, src, s, w, block_out, n);
-                o += 4;
             } else if o + 2 <= group_end {
                 self.tile::<2, T>(o, src, s, w, block_out, n);
                 o += 2;
