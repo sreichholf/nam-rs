@@ -29,6 +29,11 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
+      # Criterion compares against the previous run. The cached target can hold a
+      # `new` without a matching `base`, which makes every benchmark log an error.
+      - name: Clean Criterion state
+        run: rm -rf target/criterion
+
       - name: Record the CPU
         run: lscpu | sed -n '1,25p'
 
@@ -72,6 +77,9 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
+
+      - name: Clean Criterion state
+        run: rm -rf target/criterion
 
       # The prototype is opt-in and not bit-identical to the default build.
       # These tests are the check that it stays inside the parity bounds.
