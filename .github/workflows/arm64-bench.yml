@@ -42,7 +42,7 @@ jobs:
         run: taskset -c 0 cargo bench --bench lstm_widths -- $BENCH_ARGS
 
   neon-fma:
-    name: NEON FMA prototype (aarch64)
+    name: NEON FMA, opt-in (aarch64)
     runs-on: ubuntu-24.04-arm
     env:
       BENCH_ARGS: --warm-up-time 1 --measurement-time 2 --sample-size 20
@@ -58,7 +58,7 @@ jobs:
       - name: Clean Criterion state
         run: rm -rf target/criterion
 
-      # The prototype is opt-in and not bit-identical to the default build.
+      # The feature is opt-in and not bit-identical to the default build.
       # These tests are the check that it stays inside the parity bounds.
       - name: Parity and unit tests with FMA
         run: cargo test --release --features neon-fma --all-targets

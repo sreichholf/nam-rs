@@ -398,8 +398,9 @@
 //! whole vectors.
 //!
 //! The opt-in `neon-fma` feature is the one exception: on aarch64 it fuses the
-//! LSTM cell's, conv's and activation's multiply-add into NEON `fmla`. It stays
-//! inside the parity bounds but is not bit-identical, and is off by default.
+//! LSTM cell's, conv's and activation's multiply-add into NEON `fmla`. It is off
+//! by default and a no-op on other targets. It stays inside the parity bounds but
+//! is not bit-identical to the default build.
 //!
 //! In the default build, only the vectorized `tanh` and `sigmoid` change the result:
 //! by under `1e-6` on the
