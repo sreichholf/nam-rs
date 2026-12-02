@@ -38,8 +38,11 @@ jobs:
       - name: Baseline 0.5.0
         run: |
           git worktree add /tmp/base e723f67
+          cp benches/lstm_widths.rs /tmp/base/benches/lstm_widths.rs
+          printf '\n[[bench]]\nname = "lstm_widths"\nharness = false\n' >> /tmp/base/Cargo.toml
           cd /tmp/base
           taskset -c 0 cargo bench --bench process_buffer -- $BENCH_ARGS
+          taskset -c 0 cargo bench --bench lstm_widths -- $BENCH_ARGS
 
       - name: HEAD
         run: taskset -c 0 cargo bench --bench process_buffer -- $BENCH_ARGS
