@@ -38,6 +38,7 @@ jobs:
       - name: Baseline 0.5.0
         run: |
           git worktree add /tmp/base e723f67
+          cp benches/process_buffer.rs /tmp/base/benches/process_buffer.rs
           cp benches/lstm_widths.rs /tmp/base/benches/lstm_widths.rs
           printf '\n[[bench]]\nname = "lstm_widths"\nharness = false\n' >> /tmp/base/Cargo.toml
           cd /tmp/base

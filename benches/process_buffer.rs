@@ -1,9 +1,9 @@
 //! Hot-path benchmark for `process_buffer`, the block entry point.
 //!
-//! Covers both architectures on *realistic* models (not the tiny identity ones), so
-//! the numbers reflect a real amp-sim load. Throughput is set per-sample, so
-//! Criterion reports time/sample directly (read the per-iteration time and divide by
-//! `BLOCK`, or invert the reported elements/s).
+//! Covers the real capture shapes: an A1 WaveNet, the A2 SlimmableContainer most
+//! captures ship as, and the recurrent LSTM. Throughput is set per-sample, so
+//! Criterion reports time/sample directly (read the per-iteration time and divide
+//! by `BLOCK`, or invert the reported elements/s).
 //!
 //! ```bash
 //! cargo bench
@@ -24,7 +24,8 @@ const BLOCK: usize = 512;
 /// Realistic fixtures committed to the repo. The tiny identity models are too small
 /// to be representative of a real inference load.
 const MODELS: &[(&str, &str)] = &[
-    ("wavenet_standard", "tests/fixtures/reference_standard.nam"),
+    ("wavenet_a1", "tests/fixtures/reference_standard.nam"),
+    ("wavenet_a2", "tests/fixtures/namcore_a2.nam"),
     (
         "lstm_standard",
         "tests/fixtures/reference_lstm_standard.nam",
