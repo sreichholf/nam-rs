@@ -54,3 +54,40 @@ jobs:
 
       - name: LSTM width sweep
         run: taskset -c 0 cargo bench --bench lstm_widths -- $BENCH_ARGS
+
+  neon-fma:
+    name: NEON FMA prototype (aarch64)
+    runs-on: ubuntu-24.04-arm
+    env:
+      BENCH_ARGS: --warm-up-time 1 --measurement-time 2 --sample-size 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      # The prototype is opt-in and not bit-identical to the default build.
+      # These tests are the check that it stays inside the parity bounds.
+      - name: Parity and unit tests with FMA
+        run: cargo test --release --features neon-fma --all-targets
+
+      # Default and FMA on the same VM, so the LSTM difference is not runner
+      # variance. WaveNet is the control: the feature does not touch it.
+      - name: WaveNet + LSTM, default
+        run: taskset -c 0 cargo bench --bench process_buffer -- $BENCH_ARGS
+
+      - name: WaveNet + LSTM, NEON FMA
+        run: |
+          taskset -c 0 cargo bench --features neon-fma --bench process_buffer -- \
+            $BENCH_ARGS
+
+      - name: LSTM widths, default
+        run: taskset -c 0 cargo bench --bench lstm_widths -- $BENCH_ARGS
+
+      - name: LSTM widths, NEON FMA
+        run: |
+          taskset -c 0 cargo bench --features neon-fma --bench lstm_widths -- \
+            $BENCH_ARGS

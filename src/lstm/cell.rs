@@ -29,6 +29,21 @@ const TILE: usize = 32;
 // Padded gates split into whole tiles.
 const _: () = assert!((4 * LANES) % TILE == 0);
 
+/// `a + w * x`, one rounding on aarch64 with `neon-fma`, two by default.
+///
+/// The default path keeps each gate's order and rounding, so the output is
+/// bit-identical to the reference builds. `neon-fma` is an experimental opt-in
+/// that trades that bit-identity for NEON `fmla`; the parity tests hold it to
+/// the crate's error bounds.
+#[inline(always)]
+fn madd(a: f32, w: f32, x: f32) -> f32 {
+    #[cfg(all(target_arch = "aarch64", feature = "neon-fma"))]
+    let r = w.mul_add(x, a);
+    #[cfg(not(all(target_arch = "aarch64", feature = "neon-fma")))]
+    let r = a + w * x;
+    r
+}
+
 #[derive(Debug)]
 pub(crate) struct LstmCell {
     hidden_size: usize,
@@ -123,7 +138,7 @@ impl LstmCell {
             for (k, &x) in xh.iter().enumerate() {
                 let col = &self.wt[k * 4 * h + t * TILE..k * 4 * h + (t + 1) * TILE];
                 for (a, &w) in acc.iter_mut().zip(col) {
-                    *a += w * x;
+                    *a = madd(*a, w, x);
                 }
             }
             out.copy_from_slice(&acc);
@@ -222,7 +237,7 @@ mod tests {
         let gate = |g: usize| {
             let mut s = b[g];
             for (k, &v) in xh.iter().enumerate() {
-                s += w[g * row + k] * v;
+                s = madd(s, w[g * row + k], v);
             }
             s
         };
