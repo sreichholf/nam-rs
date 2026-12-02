@@ -15,6 +15,12 @@ categories = ["multimedia::audio"]
 # CLAUDE.md is guidance for agents working in the repository, not for users of the crate.
 exclude = ["tests/", ".github/", ".gitmodules", "examples/bench_compare.rs", "CLAUDE.md"]
 
+[features]
+# Experimental aarch64-only prototype: fuse the LSTM cell's, WaveNet conv's and
+# activation multiply-add into NEON `fmla`. It changes rounding, so it is not
+# bit-identical to the default build and is off by default. See `src/simd.rs`.
+neon-fma = []
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
