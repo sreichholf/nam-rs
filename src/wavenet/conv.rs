@@ -254,8 +254,11 @@ impl Conv1d {
                 let back = (self.kernel - 1 - k) * self.dilation;
                 for jl in 0..ipg {
                     // jl is the local (in-group) input index; jl*kernel+k walks taps.
-                    acc += self.weights[wo + jl * self.kernel + k]
-                        * src[(in_base + jl) * s + w - back];
+                    acc = madd(
+                        acc,
+                        self.weights[wo + jl * self.kernel + k],
+                        src[(in_base + jl) * s + w - back],
+                    );
                 }
             }
             out[o] = acc;
@@ -691,7 +694,7 @@ mod tests {
                 let back = (kernel - 1 - k) * dilation;
                 for j in 0..in_ch {
                     let v = if t >= back { x(t - back, j) } else { 0.0 };
-                    acc += w[(o * in_ch + j) * kernel + k] * v;
+                    acc = madd(acc, w[(o * in_ch + j) * kernel + k], v);
                 }
             }
             acc
