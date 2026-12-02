@@ -63,6 +63,27 @@ jobs:
       - name: Parity and unit tests with FMA
         run: cargo test --release --features neon-fma --all-targets
 
+      # Print the actual margin, not just pass/fail. The bounds are in
+      # tests/common: ESR <= 1e-10 and max_err <= 1e-4 * peak.
+      - name: Parity margin vs the default build
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parity
+          models=(reference_standard.nam namcore_a2.nam reference_lstm_standard.nam)
+          cargo build --release --example bench_compare
+          for m in "${models[@]}"; do
+            ./target/release/examples/bench_compare run \
+              "tests/fixtures/$m" 128 65536 "/tmp/parity/$m.ref.f32"
+          done
+          cargo build --release --features neon-fma --example bench_compare
+          for m in "${models[@]}"; do
+            ./target/release/examples/bench_compare run \
+              "tests/fixtures/$m" 128 65536 "/tmp/parity/$m.fma.f32"
+            printf '%s: ' "$m"
+            ./target/release/examples/bench_compare compare \
+              "/tmp/parity/$m.ref.f32" "/tmp/parity/$m.fma.f32"
+          done
+
       # Default and FMA on the same VM, so the difference is not runner variance.
       - name: WaveNet + LSTM, default
         run: taskset -c 0 cargo bench --bench process_buffer -- $BENCH_ARGS
